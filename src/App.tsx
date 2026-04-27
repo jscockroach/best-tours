@@ -1,8 +1,12 @@
+import './App.css'
+import { AppProviders } from './app/providers/AppProviders'
+import { AppRouter } from './app/router/AppRouter'
+
 function App() {
   return (
-    <div className="app">
-      <h1>bestTours</h1>
-    </div>
+    <AppProviders>
+      <AppRouter />
+    </AppProviders>
   )
 }
 
