@@ -1,5 +1,5 @@
 import { useEffect, useRef, type FormEvent } from 'react'
-import { destinationSelected, searchQueryChanged } from '../model/searchSlice'
+import { destinationSelected, searchQueryChanged, searchSubmitted } from '../model/searchSlice'
 import { useAppDispatch, useAppSelector } from '../../../shared/lib/storeHooks'
 import type { GeoEntity } from '../../../shared/types/api'
 import styles from './SearchFoundation.module.css'
@@ -13,7 +13,7 @@ const markerByType: Record<GeoEntity['type'], string> = {
 
 export function SearchFoundation() {
   const dispatch = useAppDispatch()
-  const { destination, query } = useAppSelector((state) => state.search)
+  const { destination, query, status, errorMessage, prices } = useAppSelector((state) => state.search)
   const rootRef = useRef<HTMLDivElement | null>(null)
 
   const {
@@ -62,7 +62,10 @@ export function SearchFoundation() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
+    dispatch(searchSubmitted())
   }
+
+  const offersCount = Object.keys(prices).length
 
   return (
     <main className={styles.foundation} ref={rootRef}>
@@ -122,10 +125,34 @@ export function SearchFoundation() {
             <span className={styles['foundation__value']}>{destination ? destination.type : '(не обрано)'}</span>
           </div>
 
-          <button className={styles['search-form__submit']} type="submit">
+          <button className={styles['search-form__submit']} type="submit" disabled={status === 'loading'}>
             Знайти
           </button>
         </form>
+
+        {status === 'loading' ? (
+          <p className={`${styles['search-feedback']} ${styles['search-feedback--loading']}`}>
+            Пошук турів виконується. Очікуємо готовність результатів...
+          </p>
+        ) : null}
+
+        {status === 'error' && errorMessage ? (
+          <p className={`${styles['search-feedback']} ${styles['search-feedback--error']}`}>
+            {errorMessage}
+          </p>
+        ) : null}
+
+        {status === 'empty' ? (
+          <p className={`${styles['search-feedback']} ${styles['search-feedback--empty']}`}>
+            За вашим запитом турів не знайдено.
+          </p>
+        ) : null}
+
+        {status === 'success' ? (
+          <p className={`${styles['search-feedback']} ${styles['search-feedback--success']}`}>
+            Знайдено пропозицій: {offersCount}. Рендер карток додамо в наступній ітерації.
+          </p>
+        ) : null}
 
         <ul className={styles['foundation__list']}>
           <li>Enter також сабмітить форму.</li>

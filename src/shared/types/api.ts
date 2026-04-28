@@ -43,6 +43,31 @@ export type GeoEntity = CountryGeoEntity | CityGeoEntity | HotelGeoEntity
 
 export type GeoResponse = Record<string, GeoEntity>
 
+export type PriceOffer = {
+  id: string
+  amount: number
+  currency: string
+  startDate: string
+  endDate: string
+  hotelID?: string
+}
+
+export type PricesMap = Record<string, PriceOffer>
+
+export type StartSearchResponse = {
+  token: string
+  waitUntil: string
+}
+
+export type GetSearchPricesResponse = {
+  prices: PricesMap
+}
+
+export type StopSearchResponse = {
+  status: 'cancelled'
+  message: string
+}
+
 export type ApiErrorResponse = {
   code: number
   error: true

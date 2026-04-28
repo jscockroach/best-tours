@@ -1,6 +1,9 @@
 import type { SagaIterator } from 'redux-saga'
-import { all } from 'redux-saga/effects'
+import { all, fork } from 'redux-saga/effects'
+import { watchSearchFlow } from '../../features/search/model/searchSaga'
 
 export function* rootSaga(): SagaIterator {
-  yield all([])
+  yield all([
+    fork(watchSearchFlow),
+  ])
 }
