@@ -1,30 +1,136 @@
-import { useAppSelector } from '../../../shared/lib/storeHooks'
+import { useEffect, useRef, type FormEvent } from 'react'
+import { destinationSelected, searchQueryChanged } from '../model/searchSlice'
+import { useAppDispatch, useAppSelector } from '../../../shared/lib/storeHooks'
+import type { GeoEntity } from '../../../shared/types/api'
+import styles from './SearchFoundation.module.css'
+import { useDestinationOptions } from '../model/useDestinationOptions'
+
+const markerByType: Record<GeoEntity['type'], string> = {
+  country: 'CTR',
+  city: 'CTY',
+  hotel: 'HTL',
+}
 
 export function SearchFoundation() {
+  const dispatch = useAppDispatch()
   const { destination, query } = useAppSelector((state) => state.search)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+
+  const {
+    isOpen,
+    options,
+    caption,
+    hasOptions,
+    openForCurrentInput,
+    loadForInput,
+    close,
+  } = useDestinationOptions({
+    query,
+    destination,
+  })
+
+  useEffect(() => {
+    const handleDocumentClick = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        close()
+      }
+    }
+
+    document.addEventListener('mousedown', handleDocumentClick)
+
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentClick)
+    }
+  }, [close])
+
+  const handleDestinationInputClick = async (): Promise<void> => {
+    await openForCurrentInput()
+  }
+
+  const handleDestinationInputChange = async (value: string): Promise<void> => {
+    dispatch(searchQueryChanged(value))
+    dispatch(destinationSelected(null))
+
+    await loadForInput(value)
+  }
+
+  const handleSelectOption = (option: GeoEntity): void => {
+    dispatch(destinationSelected(option))
+    dispatch(searchQueryChanged(option.name))
+    close()
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+  }
 
   return (
-    <main className="foundation">
-      <section className="foundation__panel">
-        <span className="foundation__eyebrow">Architecture Foundation</span>
-        <h1 className="foundation__title">Tour Search Foundation</h1>
-        <p className="foundation__description">
-          This commit keeps only the minimum architecture required before Task 1: app routing, Redux
-          store setup, saga middleware wiring, and typed API wrappers for countries and geo search.
+    <main className={styles.foundation} ref={rootRef}>
+      <section className={styles['foundation__panel']}>
+        <span className={styles['foundation__eyebrow']}>Task 1</span>
+        <h1 className={styles['foundation__title']}>Пошук турів</h1>
+        <p className={styles['foundation__description']}>
+          Оберіть напрямок подорожі. При кліку на поле завантажується список країн, а під час
+          введення виконується гео-пошук по країнах, містах і готелях.
         </p>
 
-        <div className="foundation__store">
-          <span className="foundation__label">Store snapshot</span>
-          <span className="foundation__value">query: {query || '(empty)'}</span>
-          <span className="foundation__value">
-            destination: {destination?.name ? destination.name : '(not selected)'}
-          </span>
-        </div>
+        <form className={styles['search-form']} onSubmit={handleSubmit}>
+          <label className={styles['search-form__label']} htmlFor="destination-input">
+            Куди хочете поїхати?
+          </label>
 
-        <ul className="foundation__list">
-          <li>Next commit will implement destination input, dropdown, and submit behavior.</li>
-          <li>No details page or offers model is added yet to avoid premature abstractions.</li>
-          <li>API contracts remain unchanged and the mock API file is not modified.</li>
+          <div className={styles['search-form__control-wrap']}>
+            <input
+              id="destination-input"
+              className={styles['search-form__input']}
+              autoComplete="off"
+              placeholder="Країна, місто або готель"
+              value={query}
+              onClick={() => {
+                void handleDestinationInputClick()
+              }}
+              onChange={(event) => {
+                void handleDestinationInputChange(event.target.value)
+              }}
+            />
+
+            {isOpen ? (
+              <div className={styles['search-dropdown']} role="listbox" aria-label="Варіанти напрямку">
+                {hasOptions
+                  ? options.map((option) => (
+                      <button
+                        key={`${option.type}-${option.id}`}
+                        className={styles['search-dropdown__option']}
+                        type="button"
+                        onClick={() => handleSelectOption(option)}
+                      >
+                        <span className={styles['search-dropdown__marker']} aria-hidden>
+                          {markerByType[option.type]}
+                        </span>
+                        <span>{option.name}</span>
+                      </button>
+                    ))
+                  : null}
+
+                {caption ? <p className={styles['search-dropdown__state']}>{caption}</p> : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className={styles['search-form__meta']}>
+            <span className={styles['foundation__label']}>Обраний тип</span>
+            <span className={styles['foundation__value']}>{destination ? destination.type : '(не обрано)'}</span>
+          </div>
+
+          <button className={styles['search-form__submit']} type="submit">
+            Знайти
+          </button>
+        </form>
+
+        <ul className={styles['foundation__list']}>
+          <li>Enter також сабмітить форму.</li>
+          <li>При виборі опції дропдаун закривається, а назва зберігається в полі.</li>
+          <li>Тип елемента у списку має власну іконку: країна, місто, готель.</li>
         </ul>
       </section>
     </main>
